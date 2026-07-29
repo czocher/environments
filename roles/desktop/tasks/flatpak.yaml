@@ -1,0 +1,33 @@
+---
+- name: Add the Flathub remote to the user installation
+  community.general.flatpak_remote:
+    name: flathub
+    flatpakrepo_url: https://dl.flathub.org/repo/flathub.flatpakrepo
+    state: present
+    method: user
+
+- name: Install applications from Flathub
+  community.general.flatpak:
+    name:
+      - com.github.tchx84.Flatseal
+      - io.missioncenter.MissionCenter
+      - org.localsend.localsend_app
+      - com.discordapp.Discord
+      - org.telegram.desktop
+      - org.gimp.GIMP
+      - org.libreoffice.LibreOffice
+      - com.calibre_ebook.calibre
+      - org.audacityteam.Audacity
+      - org.darktable.Darktable
+      - org.gtk.Gtk3theme.Breeze
+      - com.yubico.yubioath
+    state: present
+    method: user
+
+- name: Configure Flatpak theme overrides
+  flatpak_override:
+    method: user
+    filesystem:
+      - xdg-config/gtk-3.0:ro
+    environment:
+      GTK_THEME: Adwaita:dark

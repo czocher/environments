@@ -1,0 +1,10 @@
+---
+- name: Set up local development environment
+  hosts: localhost
+  vars_prompt:
+    - name: desktop_git_email
+      private: false
+      prompt: Provide an email address for Git
+      default: "pawel@czochanski.pl"
+  roles:
+    - desktop

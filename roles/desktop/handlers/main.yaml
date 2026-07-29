@@ -1,0 +1,29 @@
+---
+- name: Refresh font cache
+  ansible.builtin.command:
+    argv:
+      - fc-cache
+      - --force
+  changed_when: true
+
+- name: Reload udev rules
+  become: true
+  ansible.builtin.systemd_service:
+    name: systemd-udevd.service
+    state: reloaded
+
+- name: Reload user systemd
+  ansible.builtin.systemd_service:
+    scope: user
+    daemon_reload: true
+
+- name: Restart downloads cleanup timer
+  ansible.builtin.systemd_service:
+    scope: user
+    name: clean_downloads.timer
+    state: restarted
+
+- name: Reexecute systemd manager
+  become: true
+  ansible.builtin.systemd_service:
+    daemon_reexec: true

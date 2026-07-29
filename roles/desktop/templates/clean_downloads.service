@@ -3,5 +3,4 @@ Description=Clean downloads service
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c '/usr/bin/rm -rf `/usr/bin/xdg-user-dir DOWNLOAD`/*'
-WorkingDirectory=/home/czocher
+ExecStart=/bin/sh -ec 'd="$(/usr/bin/xdg-user-dir DOWNLOAD)"; [ -n "$d" ]; d="$(/usr/bin/realpath -e -- "$d")"; h="$(/usr/bin/realpath -e -- "$HOME")"; [ -d "$d" ]; case "$d" in "$h"/*) ;; *) echo "Refusing unsafe Downloads path: $d" >&2; exit 1;; esac; /usr/bin/find -P "$d" -xdev -mindepth 1 -delete'

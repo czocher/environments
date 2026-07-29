@@ -1,0 +1,78 @@
+---
+- name: Clone dotfiles
+  ansible.builtin.git:
+    repo: https://github.com/czocher/dotfiles.git
+    dest: "{{ desktop_user_home }}/.dotfiles"
+    version: master
+
+- name: Install dotfiles
+  ansible.builtin.command:
+    argv:
+      - rcup
+      - -f
+  changed_when: true
+
+- name: Set SSH client configuration permissions
+  ansible.builtin.file:
+    path: "{{ desktop_user_home }}/.ssh/config"
+    mode: "0600"
+
+- name: Set GnuPG directory permissions
+  ansible.builtin.file:
+    path: "{{ desktop_user_home }}/.gnupg"
+    state: directory
+    mode: "0700"
+
+- name: Configure Git email address
+  community.general.git_config:
+    name: user.email
+    scope: global
+    value: "{{ desktop_git_email }}"
+
+- name: Create Neovim autoload directory
+  ansible.builtin.file:
+    path: "{{ desktop_user_home }}/.config/nvim/autoload"
+    state: directory
+    mode: "0755"
+
+- name: Install vim-plug for Neovim
+  ansible.builtin.get_url:
+    url: https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim
+    dest: "{{ desktop_user_home }}/.config/nvim/autoload/plug.vim"
+    mode: "0644"
+
+- name: Install Neovim plugins
+  ansible.builtin.command:
+    argv:
+      - nvim
+      - +PlugInstall
+      - +UpdateRemotePlugins
+      - +qa
+    creates: "{{ desktop_user_home }}/.config/nvim/plugged"
+
+- name: Clone git-aware-prompt
+  ansible.builtin.git:
+    repo: https://github.com/jimeh/git-aware-prompt.git
+    dest: "{{ desktop_user_home }}/.bash/git-aware-prompt"
+    version: b032b4156241182a69c2bce36bddb97469194336
+
+- name: Clone Oh My Zsh
+  ansible.builtin.git:
+    repo: https://github.com/ohmyzsh/ohmyzsh.git
+    dest: "{{ desktop_user_home }}/.oh-my-zsh"
+    version: master
+
+- name: Add SSH public key to the desktop account
+  ansible.posix.authorized_key:
+    user: "{{ desktop_user_name }}"
+    key: "https://github.com/{{ desktop_github_user }}.keys"
+    state: present
+
+- name: Preserve SSH agent forwarding through sudo
+  become: true
+  ansible.builtin.copy:
+    content: |
+      Defaults env_keep += "SSH_AUTH_SOCK"
+    dest: /etc/sudoers.d/ssh-auth-sock
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s

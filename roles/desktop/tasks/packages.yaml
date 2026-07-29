@@ -1,0 +1,86 @@
+---
+- name: Install RPM Fusion repositories
+  become: true
+  community.general.rpm_ostree_pkg:
+    name:
+      - >-
+        https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-{{
+        ansible_facts.distribution_major_version }}.noarch.rpm
+      - >-
+        https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-{{
+        ansible_facts.distribution_major_version }}.noarch.rpm
+    state: present
+    apply_live: true
+
+- name: Install host software
+  become: true
+  community.general.rpm_ostree_pkg:
+    pkg:
+      # Authentication and security hardware
+      - yubikey-manager
+      - fido2-tools
+      - pcsc-lite
+      - pcsc-lite-ccid
+
+      # Shells, editors, and configuration
+      - git
+      - zsh
+      - util-linux-user
+      - neovim
+      - python3-neovim
+      - rcm
+      - yakuake
+      - kate
+
+      # Python development
+      - python3-virtualenvwrapper
+      - python3-ipython
+      - python3-devel
+
+      # Native development
+      - cmake
+      - gcc
+      - gcc-c++
+      - libcxx
+      - libcxx.i686
+
+      # General CLI tools
+      - ripgrep
+      - fd-find
+      - fzf
+      - bat
+      - jq
+      - yq
+      - htop
+      - nmap
+      - zbar
+      - wl-clipboard
+      - xclip
+
+      # Storage, backup, and cryptography
+      - restic
+      - exfatprogs
+
+      # age and YubiKey support
+      - age
+      - pcsc-lite-devel
+      - pkgconf-pkg-config
+
+      # Desktop integration
+      - fira-code-fonts
+
+      # Music and media
+      - ncmpc
+      - mpv
+    state: present
+    apply_live: true
+  notify: Refresh font cache
+
+- name: Replace noopenh264 with OpenH264
+  become: true
+  rpm_ostree_override:
+    remove:
+      - noopenh264
+    install:
+      - openh264
+      - mozilla-openh264

@@ -1,0 +1,41 @@
+---
+- name: Validate the supported host and desktop user context
+  ansible.builtin.assert:
+    that:
+      - ansible_facts["distribution"] == "Fedora"
+      - ansible_facts["pkg_mgr"] == "atomic_container"
+      - desktop_user_name == ansible_facts['user_id']
+      - desktop_user_home == ansible_facts['user_dir']
+    fail_msg: >-
+      This role requires Fedora Atomic and its user-scoped tasks must target
+      the Ansible connection user. Connect as desktop_user_name and keep the
+      role's user and home defaults.
+  tags:
+    - cleanup
+    - flatpak
+    - packages
+
+- name: Configure Flatpak applications
+  ansible.builtin.import_tasks: flatpak.yaml
+  tags:
+    - flatpak
+
+- name: Install host packages
+  ansible.builtin.import_tasks: packages.yaml
+  tags:
+    - packages
+
+- name: Configure the host
+  ansible.builtin.import_tasks: host.yaml
+
+- name: Configure the user environment
+  ansible.builtin.import_tasks: user-environment.yaml
+
+- name: Configure the public GPG key
+  ansible.builtin.import_tasks: gpg.yaml
+
+- name: Configure Firefox
+  ansible.builtin.import_tasks: firefox.yaml
+
+- name: Configure system and desktop services
+  ansible.builtin.import_tasks: system.yaml

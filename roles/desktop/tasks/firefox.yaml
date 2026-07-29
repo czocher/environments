@@ -1,0 +1,48 @@
+---
+- name: Check for Firefox profiles configuration
+  ansible.builtin.stat:
+    path: "{{ desktop_user_home }}/.mozilla/firefox/profiles.ini"
+  register: desktop_firefox_profiles_ini
+
+- name: Find the active Firefox profile directory
+  ansible.builtin.command:
+    argv:
+      - awk
+      - -F=
+      - -v
+      - "base={{ desktop_user_home }}/.mozilla/firefox"
+      - >-
+        /^\[/ {
+          section = $0;
+          next
+        }
+        section ~ /^\[Profile/ && $1 == "Path" {
+          paths[section] = $2;
+          if (first == "") first = $2
+        }
+        section ~ /^\[Profile/ && $1 == "Default" && $2 == "1" {
+          profile_default_section = section
+        }
+        section ~ /^\[Install/ && $1 == "Default" {
+          install_default = $2
+        }
+        END {
+          selected = install_default != "" ? install_default :
+            (profile_default_section != "" ?
+              paths[profile_default_section] : first);
+          if (selected ~ /^\//) print selected;
+          else if (selected != "") print base "/" selected
+        }
+      - "{{ desktop_user_home }}/.mozilla/firefox/profiles.ini"
+  register: desktop_firefox_profile
+  changed_when: false
+  when: desktop_firefox_profiles_ini.stat.exists
+
+- name: Install Firefox user preferences
+  ansible.builtin.template:
+    src: user.js
+    dest: "{{ desktop_firefox_profile.stdout }}/user.js"
+    mode: "0600"
+  when:
+    - desktop_firefox_profiles_ini.stat.exists
+    - desktop_firefox_profile.stdout | default('') | length > 0

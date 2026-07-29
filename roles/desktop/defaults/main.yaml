@@ -1,0 +1,7 @@
+---
+desktop_user_name: "{{ ansible_facts['user_id'] }}"
+desktop_user_full_name: Paweł Jan Czochański
+desktop_user_home: "{{ ansible_facts['user_dir'] }}"
+desktop_github_user: czocher
+desktop_git_email: pawel@czochanski.pl
+desktop_gpg_fingerprint: 06FBEF6E87AF6EFDC6BEFE1620810F57B5910162

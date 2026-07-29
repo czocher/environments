@@ -1,0 +1,82 @@
+---
+- name: Download public GPG key
+  ansible.builtin.get_url:
+    url: https://keybase.io/czocher/pgp_keys.asc
+    dest: "{{ desktop_user_home }}/.publickey.asc"
+    mode: "0600"
+
+- name: Inspect downloaded public GPG key
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --batch
+      - --with-colons
+      - --import-options
+      - show-only
+      - --import
+      - "{{ desktop_user_home }}/.publickey.asc"
+  register: desktop_downloaded_gpg_key
+  changed_when: false
+
+- name: Verify downloaded public GPG key fingerprint
+  ansible.builtin.assert:
+    that:
+      - >-
+        ('fpr:::::::::' ~ desktop_gpg_fingerprint ~ ':')
+        in desktop_downloaded_gpg_key.stdout
+    fail_msg: >-
+      The downloaded public GPG key does not match desktop_gpg_fingerprint.
+
+- name: Check whether public GPG key is installed
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --batch
+      - --no-auto-check-trustdb
+      - --list-keys
+      - "{{ desktop_gpg_fingerprint }}"
+  register: desktop_gpg_key
+  changed_when: false
+  failed_when: desktop_gpg_key.rc not in [0, 2]
+
+- name: Import public GPG key
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --batch
+      - --yes
+      - --status-fd
+      - "1"
+      - --import
+      - "{{ desktop_user_home }}/.publickey.asc"
+  register: desktop_gpg_import
+  changed_when: "'[GNUPG:] IMPORT_OK' in desktop_gpg_import.stdout"
+  when: desktop_gpg_key.rc != 0
+
+- name: Create GPG ownertrust import file
+  ansible.builtin.copy:
+    content: "{{ desktop_gpg_fingerprint }}:6:\n"
+    dest: "{{ desktop_user_home }}/.gnupg/ownertrust.txt"
+    mode: "0600"
+
+- name: Read current GPG ownertrust
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --batch
+      - --export-ownertrust
+  register: desktop_gpg_ownertrust
+  changed_when: false
+
+- name: Import GPG ownertrust
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --batch
+      - --import-ownertrust
+      - "{{ desktop_user_home }}/.gnupg/ownertrust.txt"
+  when:
+    - >-
+      (desktop_gpg_fingerprint ~ ':6:')
+      not in desktop_gpg_ownertrust.stdout
+  changed_when: true

@@ -1,0 +1,83 @@
+---
+- name: Enable KDE Connect in the firewall
+  become: true
+  ansible.posix.firewalld:
+    service: kdeconnect
+    state: enabled
+    permanent: true
+    immediate: true
+
+- name: Enable periodic filesystem trimming
+  become: true
+  ansible.builtin.systemd_service:
+    name: fstrim.timer
+    state: started
+    enabled: true
+
+- name: Install udev rules for Android development
+  become: true
+  ansible.builtin.template:
+    src: 99-android-debug.rules
+    dest: /etc/udev/rules.d/99-android-debug.rules
+    mode: "0644"
+  notify: Reload udev rules
+
+- name: Create user systemd directory
+  ansible.builtin.file:
+    path: "{{ desktop_user_home }}/.config/systemd/user"
+    state: directory
+    mode: "0755"
+
+- name: Install downloads cleanup service
+  ansible.builtin.template:
+    src: clean_downloads.service
+    dest: "{{ desktop_user_home }}/.config/systemd/user/clean_downloads.service"
+    mode: "0644"
+  notify: Reload user systemd
+
+- name: Install downloads cleanup timer
+  ansible.builtin.template:
+    src: clean_downloads.timer
+    dest: "{{ desktop_user_home }}/.config/systemd/user/clean_downloads.timer"
+    mode: "0644"
+  notify:
+    - Reload user systemd
+    - Restart downloads cleanup timer
+
+- name: Apply user systemd unit changes before enabling timers
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable downloads cleanup timer
+  ansible.builtin.systemd_service:
+    scope: user
+    name: clean_downloads.timer
+    state: started
+    enabled: true
+
+- name: Create user binary directory
+  ansible.builtin.file:
+    path: "{{ desktop_user_home }}/.bin"
+    state: directory
+    mode: "0755"
+
+- name: Create Docker compatibility symlink
+  ansible.builtin.file:
+    src: /usr/bin/podman
+    dest: "{{ desktop_user_home }}/.bin/docker"
+    state: link
+
+- name: Install or update age-plugin-yubikey using Cargo
+  community.general.cargo:
+    executable: "{{ desktop_user_home }}/.cargo/bin/cargo"
+    name:
+      - age-plugin-yubikey
+    path: "{{ desktop_user_home }}/Programy"
+    locked: true
+    state: latest
+  environment:
+    PATH: >-
+      {{
+        desktop_user_home
+        ~ '/.cargo/bin:'
+        ~ ansible_facts['env']['PATH']
+      }}
