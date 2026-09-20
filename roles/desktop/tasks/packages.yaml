@@ -12,6 +12,15 @@
     state: present
     apply_live: true
 
+- name: Add HashiCorp repository
+  become: true
+  ansible.builtin.get_url:
+    url: https://rpm.releases.hashicorp.com/fedora/hashicorp.repo
+    dest: /etc/yum.repos.d/hashicorp.repo
+    owner: root
+    group: root
+    mode: "0644"
+
 - name: Install host software
   become: true
   community.general.rpm_ostree_pkg:
@@ -45,6 +54,7 @@
       - libcxx.i686
 
       # General CLI tools
+      - terraform
       - ripgrep
       - fd-find
       - fzf
