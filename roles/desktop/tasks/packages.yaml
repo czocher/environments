@@ -54,7 +54,9 @@
       - libcxx.i686
 
       # General CLI tools
-      - terraform
+      - direnv
+      - opentofu
+      - just
       - ripgrep
       - fd-find
       - fzf
